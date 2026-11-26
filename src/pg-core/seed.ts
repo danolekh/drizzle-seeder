@@ -43,13 +43,25 @@ export type TableSeedConfig<
 export type RefineConfig<
   schema extends PgSchema,
   tableOrder extends readonly getTablesFromSchemaExport<schema>[],
+  Config extends {
+    [K in tableOrder[number]]?: {
+      columnOrder?: readonly (keyof schema[K]["_"]["columns"])[];
+      count?: number;
+      columns?: any;
+    };
+  } = {},
 > = {
   [tableName in tableOrder[number]]?: TableSeedConfig<
     schema,
     tableOrder,
     tableName,
     schema[tableName],
-    readonly (keyof schema[tableName]["_"]["columns"])[]
+    Config[tableName] extends {
+      columnOrder: infer CO extends
+        readonly (keyof schema[tableName]["_"]["columns"])[];
+    }
+      ? CO
+      : readonly (keyof schema[tableName]["_"]["columns"])[]
   >;
 };
 
@@ -69,8 +81,16 @@ export type GenerateResult<
     [col in keyof schema[table]["_"]["columns"]]: schema[table]["_"]["columns"][col]["_"]["data"];
   }>;
 } & {
-  refine(
-    config: RefineConfig<schema, tableOrder>,
+  refine<
+    const Config extends {
+      [K in tableOrder[number]]?: {
+        columnOrder?: readonly (keyof schema[K]["_"]["columns"])[];
+        count?: number;
+        columns?: any;
+      };
+    },
+  >(
+    config: RefineConfig<schema, tableOrder, Config>,
   ): GenerateResult<schema, tableOrder>;
 };
 
